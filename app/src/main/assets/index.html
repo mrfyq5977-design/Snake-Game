@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>لعبة الثعبان</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  touch-action: manipulation;
+}
+
+body {
+  margin: 0;
+  background: #101827;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+}
+
+.container {
+  max-width: 420px;
+  margin: auto;
+  padding: 14px;
+}
+
+h1 {
+  color: #35e69b;
+  margin: 18px;
+}
+
+.info {
+  display: flex;
+  justify-content: space-around;
+  margin: 14px;
+  font-size: 18px;
+}
+
+canvas {
+  width: min(90vw, 360px);
+  height: min(90vw, 360px);
+  background: #07111f;
+  border: 3px solid #35e69b;
+  border-radius: 12px;
+}
+
+button {
+  background: #20c985;
+  color: #07111f;
+  border: none;
+  padding: 12px 18px;
+  margin: 6px;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(3, 65px);
+  justify-content: center;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.controls button {
+  padding: 13px 0;
+  font-size: 22px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🐍 لعبة الثعبان</h1>
+
+<div class="info">
+<span>النقاط: <b id="score">0</b></span>
+<span>الأفضل: <b id="best">0</b></span>
+</div>
+
+<canvas id="game" width="360" height="360"></canvas>
+
+<p id="message">اضغط ابدأ للعب</p>
+
+<button onclick="startGame()">ابدأ اللعب</button>
+<button onclick="pauseGame()">إيقاف / متابعة</button>
+
+<div class="controls">
+<span></span>
+<button onclick="change(0,-1)">⬆️</button>
+<span></span>
+
+<button onclick="change(-1,0)">⬅️</button>
+<button onclick="change(0,1)">⬇️</button>
+<button onclick="change(1,0)">➡️</button>
+</div>
+
+</div>
+
+<script>
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const size = 18;
+const cells = 20;
+
+let snake = [];
+let food = {x:12,y:10};
+let dx = 1;
+let dy = 0;
+let score = 0;
+let timer = null;
+let running = false;
+let paused = false;
+
+let best = Number(localStorage.getItem("snakeBest")) || 0;
+
+document.getElementById("best").textContent = best;
+
+function startGame() {
+
+clearInterval(timer);
+
+snake = [
+{x:8,y:10},
+{x:7,y:10},
+{x:6,y:10}
+];
+
+dx = 1;
+dy = 0;
+score = 0;
+running = true;
+paused = false;
+
+document.getElementById("score").textContent = 0;
+document.getElementById("message").textContent = "بالتوفيق!";
+
+createFood();
+draw();
+
+timer = setInterval(update,120);
+
+}
+
+function createFood() {
+
+do {
+
+food = {
+x: Math.floor(Math.random()*cells),
+y: Math.floor(Math.random()*cells)
+};
+
+} while (
+snake.some(p => p.x === food.x && p.y === food.y)
+);
+
+}
+
+function draw() {
+
+ctx.clearRect(0,0,360,360);
+
+ctx.fillStyle = "#ff4757";
+
+ctx.beginPath();
+
+ctx.arc(
+food.x*size+9,
+food.y*size+9,
+7,
+0,
+Math.PI*2
+);
+
+ctx.fill();
+
+snake.forEach((p,i) => {
+
+ctx.fillStyle = i === 0 ? "#35e69b" : "#159d70";
+
+ctx.fillRect(
+p.x*size+1,
+p.y*size+1,
+16,
+16
+);
+
+});
+
+}
+
+function update() {
+
+if (!running || paused) return;
+
+const head = {
+x: snake[0].x + dx,
+y: snake[0].y + dy
+};
+
+const eating = head.x === food.x && head.y === food.y;
+
+const body = eating ? snake : snake.slice(0,-1);
+
+if (
+head.x < 0 ||
+head.y < 0 ||
+head.x >= cells ||
+head.y >= cells ||
+body.some(p => p.x === head.x && p.y === head.y)
+) {
+
+gameOver();
+return;
+
+}
+
+snake.unshift(head);
+
+if (eating) {
+
+score += 10;
+
+document.getElementById("score").textContent = score;
+
+if (score > best) {
+
+best = score;
+
+localStorage.setItem("snakeBest",best);
+
+document.getElementById("best").textContent = best;
+
+}
+
+createFood();
+
+} else {
+
+snake.pop();
+
+}
+
+draw();
+
+}
+
+function change(x,y) {
+
+if (!running || paused) return;
+
+if (x === -dx && y === -dy) return;
+
+dx = x;
+dy = y;
+
+}
+
+function pauseGame() {
+
+if (!running) return;
+
+paused = !paused;
+
+document.getElementById("message").textContent =
+paused ? "اللعبة متوقفة" : "واصل اللعب!";
+
+}
+
+function gameOver() {
+
+running = false;
+
+clearInterval(timer);
+
+document.getElementById("message").textContent =
+"انتهت اللعبة! نقاطك: " + score;
+
+}
+
+document.addEventListener("keydown",e => {
+
+const keys = {
+
+ArrowUp:[0,-1],
+ArrowDown:[0,1],
+ArrowLeft:[-1,0],
+ArrowRight:[1,0]
+
+};
+
+if (keys[e.key]) {
+
+e.preventDefault();
+
+change(...keys[e.key]);
+
+}
+
+});
+
+</script>
+
+</body>
+</html>
