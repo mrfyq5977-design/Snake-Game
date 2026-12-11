@@ -9,38 +9,42 @@
 <style>
 * {
   box-sizing: border-box;
-  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   margin: 0;
   background: #101827;
   color: white;
-  font-family: Arial;
+  font-family: Arial, sans-serif;
   text-align: center;
+  user-select: none;
 }
 
 .container {
+  width: 100%;
   max-width: 420px;
   margin: auto;
-  padding: 14px;
+  padding: 12px;
 }
 
 h1 {
   color: #35e69b;
-  margin: 18px;
+  margin: 15px 0;
 }
 
 .info {
   display: flex;
   justify-content: space-around;
-  margin: 14px;
+  margin: 14px 0;
   font-size: 18px;
 }
 
 canvas {
+  display: block;
   width: min(90vw, 360px);
   height: min(90vw, 360px);
+  margin: auto;
   background: #07111f;
   border: 3px solid #35e69b;
   border-radius: 12px;
@@ -50,24 +54,72 @@ button {
   background: #20c985;
   color: #07111f;
   border: none;
-  padding: 12px 18px;
+  padding: 13px 18px;
   margin: 6px;
   border-radius: 10px;
   font-size: 17px;
   font-weight: bold;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button:active {
+  background: #8affc9;
+  transform: scale(0.94);
+}
+
+.main-buttons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
 }
 
 .controls {
+  direction: ltr;
   display: grid;
-  grid-template-columns: repeat(3, 65px);
+  grid-template-columns: repeat(3, 75px);
+  grid-template-rows: repeat(3, 65px);
   justify-content: center;
   gap: 7px;
-  margin-top: 12px;
+  margin: 15px auto;
 }
 
 .controls button {
-  padding: 13px 0;
-  font-size: 22px;
+  width: 75px;
+  height: 65px;
+  margin: 0;
+  padding: 0;
+  font-size: 25px;
+  border-radius: 13px;
+  touch-action: none;
+}
+
+.up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.down {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+#message {
+  min-height: 24px;
+  color: #35e69b;
+  font-size: 17px;
 }
 </style>
 </head>
@@ -79,30 +131,35 @@ button {
 <h1>🐍 لعبة الثعبان</h1>
 
 <div class="info">
-<span>النقاط: <b id="score">0</b></span>
-<span>الأفضل: <b id="best">0</b></span>
+  <span>النقاط: <b id="score">0</b></span>
+  <span>الأفضل: <b id="best">0</b></span>
 </div>
 
 <canvas id="game" width="360" height="360"></canvas>
 
 <p id="message">اضغط ابدأ للعب</p>
 
-<button onclick="startGame()">ابدأ اللعب</button>
-<button onclick="pauseGame()">إيقاف / متابعة</button>
+<div class="main-buttons">
+  <button id="startBtn" type="button">ابدأ اللعب</button>
+  <button id="pauseBtn" type="button">إيقاف</button>
+</div>
 
 <div class="controls">
-<span></span>
-<button onclick="change(0,-1)">⬆️</button>
-<span></span>
 
-<button onclick="change(-1,0)">⬅️</button>
-<button onclick="change(0,1)">⬇️</button>
-<button onclick="change(1,0)">➡️</button>
+  <button class="up" data-x="0" data-y="-1" type="button">⬆️</button>
+
+  <button class="left" data-x="-1" data-y="0" type="button">⬅️</button>
+
+  <button class="down" data-x="0" data-y="1" type="button">⬇️</button>
+
+  <button class="right" data-x="1" data-y="0" type="button">➡️</button>
+
 </div>
 
 </div>
 
 <script>
+"use strict";
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
@@ -111,202 +168,253 @@ const size = 18;
 const cells = 20;
 
 let snake = [];
-let food = {x:12,y:10};
+let food = {x: 12, y: 10};
+
 let dx = 1;
 let dy = 0;
+
+let nextDx = 1;
+let nextDy = 0;
+
 let score = 0;
 let timer = null;
 let running = false;
 let paused = false;
 
-let best = Number(localStorage.getItem("snakeBest")) || 0;
+let best = 0;
+
+try {
+  best = Number(localStorage.getItem("snakeBest")) || 0;
+} catch (e) {
+  best = 0;
+}
 
 document.getElementById("best").textContent = best;
 
+const scoreElement = document.getElementById("score");
+const bestElement = document.getElementById("best");
+const messageElement = document.getElementById("message");
+const startBtn = document.getElementById("startBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+
 function startGame() {
+  clearInterval(timer);
 
-clearInterval(timer);
+  snake = [
+    {x: 8, y: 10},
+    {x: 7, y: 10},
+    {x: 6, y: 10}
+  ];
 
-snake = [
-{x:8,y:10},
-{x:7,y:10},
-{x:6,y:10}
-];
+  dx = 1;
+  dy = 0;
+  nextDx = 1;
+  nextDy = 0;
 
-dx = 1;
-dy = 0;
-score = 0;
-running = true;
-paused = false;
+  score = 0;
+  running = true;
+  paused = false;
 
-document.getElementById("score").textContent = 0;
-document.getElementById("message").textContent = "بالتوفيق!";
+  scoreElement.textContent = "0";
+  messageElement.textContent = "بالتوفيق!";
+  pauseBtn.textContent = "إيقاف";
 
-createFood();
-draw();
+  createFood();
+  draw();
 
-timer = setInterval(update,120);
-
+  timer = setInterval(update, 120);
 }
 
 function createFood() {
+  if (snake.length >= cells * cells) {
+    gameOver();
+    return;
+  }
 
-do {
-
-food = {
-x: Math.floor(Math.random()*cells),
-y: Math.floor(Math.random()*cells)
-};
-
-} while (
-snake.some(p => p.x === food.x && p.y === food.y)
-);
-
+  do {
+    food = {
+      x: Math.floor(Math.random() * cells),
+      y: Math.floor(Math.random() * cells)
+    };
+  } while (
+    snake.some(p => p.x === food.x && p.y === food.y)
+  );
 }
 
 function draw() {
+  ctx.clearRect(0, 0, 360, 360);
 
-ctx.clearRect(0,0,360,360);
+  ctx.fillStyle = "#ff4757";
+  ctx.beginPath();
+  ctx.arc(
+    food.x * size + 9,
+    food.y * size + 9,
+    7,
+    0,
+    Math.PI * 2
+  );
+  ctx.fill();
 
-ctx.fillStyle = "#ff4757";
+  snake.forEach((p, i) => {
+    ctx.fillStyle = i === 0 ? "#35e69b" : "#159d70";
 
-ctx.beginPath();
+    ctx.fillRect(
+      p.x * size + 1,
+      p.y * size + 1,
+      16,
+      16
+    );
+  });
+}
 
-ctx.arc(
-food.x*size+9,
-food.y*size+9,
-7,
-0,
-Math.PI*2
-);
+function change(x, y) {
+  if (!running || paused) return;
 
-ctx.fill();
+  // منع عكس اتجاه الثعبان مباشرة
+  if (x === -dx && y === -dy) return;
 
-snake.forEach((p,i) => {
-
-ctx.fillStyle = i === 0 ? "#35e69b" : "#159d70";
-
-ctx.fillRect(
-p.x*size+1,
-p.y*size+1,
-16,
-16
-);
-
-});
-
+  nextDx = x;
+  nextDy = y;
 }
 
 function update() {
+  if (!running || paused) return;
 
-if (!running || paused) return;
+  dx = nextDx;
+  dy = nextDy;
 
-const head = {
-x: snake[0].x + dx,
-y: snake[0].y + dy
-};
+  const head = {
+    x: snake[0].x + dx,
+    y: snake[0].y + dy
+  };
 
-const eating = head.x === food.x && head.y === food.y;
+  const eating =
+    head.x === food.x && head.y === food.y;
 
-const body = eating ? snake : snake.slice(0,-1);
+  const body = eating ? snake : snake.slice(0, -1);
 
-if (
-head.x < 0 ||
-head.y < 0 ||
-head.x >= cells ||
-head.y >= cells ||
-body.some(p => p.x === head.x && p.y === head.y)
-) {
+  if (
+    head.x < 0 ||
+    head.y < 0 ||
+    head.x >= cells ||
+    head.y >= cells ||
+    body.some(p => p.x === head.x && p.y === head.y)
+  ) {
+    gameOver();
+    return;
+  }
 
-gameOver();
-return;
+  snake.unshift(head);
 
-}
+  if (eating) {
+    score += 10;
+    scoreElement.textContent = score;
 
-snake.unshift(head);
+    if (score > best) {
+      best = score;
+      bestElement.textContent = best;
 
-if (eating) {
+      try {
+        localStorage.setItem("snakeBest", String(best));
+      } catch (e) {}
+    }
 
-score += 10;
+    createFood();
+  } else {
+    snake.pop();
+  }
 
-document.getElementById("score").textContent = score;
-
-if (score > best) {
-
-best = score;
-
-localStorage.setItem("snakeBest",best);
-
-document.getElementById("best").textContent = best;
-
-}
-
-createFood();
-
-} else {
-
-snake.pop();
-
-}
-
-draw();
-
-}
-
-function change(x,y) {
-
-if (!running || paused) return;
-
-if (x === -dx && y === -dy) return;
-
-dx = x;
-dy = y;
-
+  draw();
 }
 
 function pauseGame() {
+  if (!running) {
+    messageElement.textContent = "ابدأ اللعبة أولاً";
+    return;
+  }
 
-if (!running) return;
+  paused = !paused;
 
-paused = !paused;
-
-document.getElementById("message").textContent =
-paused ? "اللعبة متوقفة" : "واصل اللعب!";
-
+  if (paused) {
+    messageElement.textContent = "اللعبة متوقفة";
+    pauseBtn.textContent = "متابعة";
+  } else {
+    messageElement.textContent = "واصل اللعب!";
+    pauseBtn.textContent = "إيقاف";
+  }
 }
 
 function gameOver() {
+  running = false;
+  paused = false;
 
-running = false;
+  clearInterval(timer);
 
-clearInterval(timer);
+  messageElement.textContent =
+    "انتهت اللعبة! نقاطك: " + score;
 
-document.getElementById("message").textContent =
-"انتهت اللعبة! نقاطك: " + score;
-
+  pauseBtn.textContent = "إيقاف";
 }
 
-document.addEventListener("keydown",e => {
+// أزرار البداية والإيقاف
+startBtn.addEventListener("click", startGame);
+pauseBtn.addEventListener("click", pauseGame);
 
-const keys = {
+// أزرار الاتجاهات
+document.querySelectorAll(".controls button").forEach(button => {
+  button.addEventListener("pointerdown", function(event) {
+    event.preventDefault();
 
-ArrowUp:[0,-1],
-ArrowDown:[0,1],
-ArrowLeft:[-1,0],
-ArrowRight:[1,0]
+    const x = Number(this.dataset.x);
+    const y = Number(this.dataset.y);
 
-};
-
-if (keys[e.key]) {
-
-e.preventDefault();
-
-change(...keys[e.key]);
-
-}
-
+    change(x, y);
+  });
 });
 
+// لوحة المفاتيح
+document.addEventListener("keydown", function(event) {
+  const keys = {
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0]
+  };
+
+  if (keys[event.key]) {
+    event.preventDefault();
+    change(keys[event.key][0], keys[event.key][1]);
+  }
+});
+
+// السحب على لوحة اللعبة
+let touchStartX = 0;
+let touchStartY = 0;
+
+canvas.addEventListener("touchstart", function(event) {
+  const touch = event.changedTouches[0];
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+}, {passive: true});
+
+canvas.addEventListener("touchend", function(event) {
+  const touch = event.changedTouches[0];
+
+  const diffX = touch.clientX - touchStartX;
+  const diffY = touch.clientY - touchStartY;
+
+  if (Math.max(Math.abs(diffX), Math.abs(diffY)) < 20) {
+    return;
+  }
+
+  if (Math.abs(diffX) > Math.abs(diffY)) {
+    change(diffX > 0 ? 1 : -1, 0);
+  } else {
+    change(0, diffY > 0 ? 1 : -1);
+  }
+}, {passive: true});
+
+draw();
 </script>
 
 </body>
