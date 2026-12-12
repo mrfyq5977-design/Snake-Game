@@ -18,25 +18,23 @@ body {
   color: white;
   font-family: Arial, sans-serif;
   text-align: center;
-  user-select: none;
 }
 
 .container {
-  width: 100%;
   max-width: 420px;
   margin: auto;
-  padding: 12px;
+  padding: 14px;
 }
 
 h1 {
   color: #35e69b;
-  margin: 15px 0;
+  margin: 18px;
 }
 
 .info {
   display: flex;
   justify-content: space-around;
-  margin: 14px 0;
+  margin: 14px;
   font-size: 18px;
 }
 
@@ -45,22 +43,22 @@ canvas {
   width: min(90vw, 360px);
   height: min(90vw, 360px);
   margin: auto;
-  background: #07111f;
-  border: 3px solid #35e69b;
-  border-radius: 12px;
+  background: #eeeeee;
+  border: 2px solid #cccccc;
+  border-radius: 5px;
+  touch-action: none;
 }
 
 button {
   background: #20c985;
   color: #07111f;
   border: none;
-  padding: 13px 18px;
+  padding: 12px 18px;
   margin: 6px;
   border-radius: 10px;
   font-size: 17px;
   font-weight: bold;
-  cursor: pointer;
-  touch-action: none;
+  touch-action: manipulation;
 }
 
 button:active {
@@ -68,29 +66,22 @@ button:active {
   transform: scale(.94);
 }
 
-.main-buttons {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
 .controls {
   direction: ltr;
   display: grid;
-  grid-template-columns: repeat(3, 75px);
-  grid-template-rows: repeat(3, 65px);
+  grid-template-columns: repeat(3, 65px);
+  grid-template-rows: repeat(2, 58px);
   justify-content: center;
   gap: 7px;
-  margin: 15px auto;
+  margin-top: 12px;
 }
 
 .controls button {
-  width: 75px;
-  height: 65px;
+  width: 65px;
+  height: 58px;
   margin: 0;
   padding: 0;
-  font-size: 25px;
-  border-radius: 13px;
+  font-size: 23px;
 }
 
 .up {
@@ -99,7 +90,7 @@ button:active {
 }
 
 .left {
-  grid-column: 3;
+  grid-column: 1;
   grid-row: 2;
 }
 
@@ -109,14 +100,13 @@ button:active {
 }
 
 .right {
-  grid-column: 1;
+  grid-column: 3;
   grid-row: 2;
 }
 
 #message {
   min-height: 24px;
   color: #35e69b;
-  font-size: 17px;
 }
 </style>
 </head>
@@ -136,16 +126,14 @@ button:active {
 
 <p id="message">اضغط ابدأ للعب</p>
 
-<div class="main-buttons">
-  <button id="startBtn">ابدأ اللعب</button>
-  <button id="pauseBtn">إيقاف</button>
-</div>
+<button id="startBtn">ابدأ اللعب</button>
+<button id="pauseBtn">إيقاف</button>
 
 <div class="controls">
   <button class="up" data-x="0" data-y="-1">⬆️</button>
-  <button class="left" data-x="-1" data-y="0">🔜</button>
+  <button class="left" data-x="-1" data-y="0">⬅️</button>
   <button class="down" data-x="0" data-y="1">⬇️</button>
-  <button class="right" data-x="1" data-y="0">🔙</button>
+  <button class="right" data-x="1" data-y="0">➡️</button>
 </div>
 
 </div>
@@ -156,11 +144,11 @@ button:active {
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
-const size = 18;
-const cells = 20;
+const cells = 36;
+const size = 10;
 
 let snake = [];
-let food = {x: 12, y: 10};
+let food = {x: 25, y: 18};
 
 let dx = 1;
 let dy = 0;
@@ -184,15 +172,18 @@ const pauseBtn = document.getElementById("pauseBtn");
 
 bestElement.textContent = best;
 
+// بدء اللعبة
 function startGame() {
   clearInterval(timer);
 
-  snake = [
-    {x: 8, y: 10},
-    {x: 7, y: 10},
-    {x: 6, y: 10},
-    {x: 5, y: 10}
-  ];
+  snake = [];
+
+  for (let i = 0; i < 20; i++) {
+    snake.push({
+      x: 8 - i,
+      y: 18
+    });
+  }
 
   dx = 1;
   dy = 0;
@@ -210,7 +201,7 @@ function startGame() {
   createFood();
   draw();
 
-  timer = setInterval(update, 120);
+  timer = setInterval(update, 100);
 }
 
 // إنشاء الطعام
@@ -230,61 +221,97 @@ function createFood() {
   );
 }
 
-// رسم الطعام والثعبان
+// رسم الحنش والطعام
 function draw() {
-  ctx.clearRect(0, 0, 360, 360);
+  ctx.fillStyle = "#eeeeee";
+  ctx.fillRect(0, 0, 360, 360);
 
-  // الطعام أصغر
-  ctx.fillStyle = "#ff4757";
+  // الطعام الأحمر الصغير
   ctx.beginPath();
+  ctx.fillStyle = "#e53935";
   ctx.arc(
-    food.x * size + 9,
-    food.y * size + 9,
+    food.x * size + 5,
+    food.y * size + 5,
     3,
     0,
     Math.PI * 2
   );
   ctx.fill();
 
-  // جسم الثعبان بحلقات دائرية
-  snake.forEach((p, i) => {
-    const cx = p.x * size + 9;
-    const cy = p.y * size + 9;
+  // رسم جسم الحنش
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  for (let i = snake.length - 1; i > 0; i--) {
+    const a = snake[i];
+    const b = snake[i - 1];
+
+    let differenceX = b.x - a.x;
+    let differenceY = b.y - a.y;
+
+    // لا نرسم خطًا طويلًا عند عبور حافة الشاشة
+    if (Math.abs(differenceX) > 1 ||
+        Math.abs(differenceY) > 1) {
+      continue;
+    }
+
+    const ax = a.x * size + 5;
+    const ay = a.y * size + 5;
+    const bx = b.x * size + 5;
+    const by = b.y * size + 5;
+
+    // جسم رفيع متصل
+    ctx.strokeStyle = "#b9b9b9";
+    ctx.lineWidth = 5;
 
     ctx.beginPath();
-    ctx.fillStyle = i === 0 ? "#35e69b" : "#a9d9c5";
-    ctx.arc(cx, cy, i === 0 ? 8 : 6, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
 
-    // تفاصيل الرأس والعينين
-    if (i === 0) {
-      ctx.fillStyle = "#07111f";
+    // خطوط صغيرة متتابعة على الجسم
+    const mx = (ax + bx) / 2;
+    const my = (ay + by) / 2;
 
-      let eye1x = cx;
-      let eye1y = cy;
-      let eye2x = cx;
-      let eye2y = cy;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.2;
 
-      if (dx === 1) {
-        eye1x += 3; eye1y -= 3;
-        eye2x += 3; eye2y += 3;
-      } else if (dx === -1) {
-        eye1x -= 3; eye1y -= 3;
-        eye2x -= 3; eye2y += 3;
-      } else if (dy === -1) {
-        eye1x -= 3; eye1y -= 3;
-        eye2x += 3; eye2y -= 3;
-      } else {
-        eye1x -= 3; eye1y += 3;
-        eye2x += 3; eye2y += 3;
-      }
+    ctx.beginPath();
 
-      ctx.beginPath();
-      ctx.arc(eye1x, eye1y, 1.5, 0, Math.PI * 2);
-      ctx.arc(eye2x, eye2y, 1.5, 0, Math.PI * 2);
-      ctx.fill();
+    if (differenceX !== 0) {
+      ctx.moveTo(mx, my - 3);
+      ctx.lineTo(mx, my + 3);
+    } else {
+      ctx.moveTo(mx - 3, my);
+      ctx.lineTo(mx + 3, my);
     }
-  });
+
+    ctx.stroke();
+  }
+
+  // رأس الحنش الأسود
+  const head = snake[0];
+
+  ctx.save();
+  ctx.translate(
+    head.x * size + 5,
+    head.y * size + 5
+  );
+
+  ctx.rotate(Math.atan2(dy, dx));
+
+  ctx.fillStyle = "#171717";
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 5, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // العين
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(2, -1.3, 1, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
 }
 
 // تغيير الاتجاه
@@ -297,34 +324,25 @@ function change(x, y) {
   nextDy = y;
 }
 
-// حركة الثعبان
+// حركة الحنش
 function update() {
   if (!running || paused) return;
 
   dx = nextDx;
   dy = nextDy;
 
-  let head = {
-    x: snake[0].x + dx,
-    y: snake[0].y + dy
+  const head = {
+    x: (snake[0].x + dx + cells) % cells,
+    y: (snake[0].y + dy + cells) % cells
   };
-
-  // الخروج من الجدار والدخول من الجهة المقابلة
-  if (head.x < 0) head.x = cells - 1;
-  if (head.x >= cells) head.x = 0;
-
-  if (head.y < 0) head.y = cells - 1;
-  if (head.y >= cells) head.y = 0;
 
   const eating =
     head.x === food.x && head.y === food.y;
 
   const body = eating ? snake : snake.slice(0, -1);
 
-  // الاصطدام بجسم الثعبان فقط ينهي اللعبة
-  if (
-    body.some(p => p.x === head.x && p.y === head.y)
-  ) {
+  // الاصطدام بالنفس ينهي اللعبة
+  if (body.some(p => p.x === head.x && p.y === head.y)) {
     gameOver();
     return;
   }
@@ -352,6 +370,7 @@ function update() {
   draw();
 }
 
+// إيقاف ومتابعة
 function pauseGame() {
   if (!running) return;
 
@@ -366,6 +385,7 @@ function pauseGame() {
   }
 }
 
+// نهاية اللعبة
 function gameOver() {
   running = false;
   paused = false;
@@ -394,7 +414,7 @@ document.querySelectorAll(".controls button")
     });
   });
 
-// التحكم بلوحة المفاتيح
+// لوحة المفاتيح
 document.addEventListener("keydown", function(e) {
   const keys = {
     ArrowUp: [0, -1],
@@ -409,7 +429,7 @@ document.addEventListener("keydown", function(e) {
   }
 });
 
-// السحب على الشاشة
+// السحب على لوحة اللعب
 let touchX = 0;
 let touchY = 0;
 
