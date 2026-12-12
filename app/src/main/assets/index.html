@@ -61,13 +61,11 @@ button {
   font-weight: bold;
   cursor: pointer;
   touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 button:active {
   background: #8affc9;
-  transform: scale(0.94);
+  transform: scale(.94);
 }
 
 .main-buttons {
@@ -93,7 +91,6 @@ button:active {
   padding: 0;
   font-size: 25px;
   border-radius: 13px;
-  touch-action: none;
 }
 
 .up {
@@ -102,7 +99,7 @@ button:active {
 }
 
 .left {
-  grid-column: 1;
+  grid-column: 3;
   grid-row: 2;
 }
 
@@ -112,7 +109,7 @@ button:active {
 }
 
 .right {
-  grid-column: 3;
+  grid-column: 1;
   grid-row: 2;
 }
 
@@ -140,20 +137,15 @@ button:active {
 <p id="message">اضغط ابدأ للعب</p>
 
 <div class="main-buttons">
-  <button id="startBtn" type="button">ابدأ اللعب</button>
-  <button id="pauseBtn" type="button">إيقاف</button>
+  <button id="startBtn">ابدأ اللعب</button>
+  <button id="pauseBtn">إيقاف</button>
 </div>
 
 <div class="controls">
-
-  <button class="up" data-x="0" data-y="-1" type="button">⬆️</button>
-
-  <button class="left" data-x="-1" data-y="0" type="button">⬅️</button>
-
-  <button class="down" data-x="0" data-y="1" type="button">⬇️</button>
-
-  <button class="right" data-x="1" data-y="0" type="button">➡️</button>
-
+  <button class="up" data-x="0" data-y="-1">⬆️</button>
+  <button class="left" data-x="-1" data-y="0">⬅️</button>
+  <button class="down" data-x="0" data-y="1">⬇️</button>
+  <button class="right" data-x="1" data-y="0">➡️</button>
 </div>
 
 </div>
@@ -172,30 +164,25 @@ let food = {x: 12, y: 10};
 
 let dx = 1;
 let dy = 0;
-
 let nextDx = 1;
 let nextDy = 0;
 
 let score = 0;
+let best = 0;
 let timer = null;
 let running = false;
 let paused = false;
 
-let best = 0;
-
 try {
   best = Number(localStorage.getItem("snakeBest")) || 0;
-} catch (e) {
-  best = 0;
-}
-
-document.getElementById("best").textContent = best;
+} catch(e) {}
 
 const scoreElement = document.getElementById("score");
 const bestElement = document.getElementById("best");
-const messageElement = document.getElementById("message");
-const startBtn = document.getElementById("startBtn");
+const message = document.getElementById("message");
 const pauseBtn = document.getElementById("pauseBtn");
+
+bestElement.textContent = best;
 
 function startGame() {
   clearInterval(timer);
@@ -203,7 +190,8 @@ function startGame() {
   snake = [
     {x: 8, y: 10},
     {x: 7, y: 10},
-    {x: 6, y: 10}
+    {x: 6, y: 10},
+    {x: 5, y: 10}
   ];
 
   dx = 1;
@@ -216,7 +204,7 @@ function startGame() {
   paused = false;
 
   scoreElement.textContent = "0";
-  messageElement.textContent = "بالتوفيق!";
+  message.textContent = "بالتوفيق!";
   pauseBtn.textContent = "إيقاف";
 
   createFood();
@@ -225,6 +213,7 @@ function startGame() {
   timer = setInterval(update, 120);
 }
 
+// إنشاء الطعام
 function createFood() {
   if (snake.length >= cells * cells) {
     gameOver();
@@ -241,63 +230,99 @@ function createFood() {
   );
 }
 
+// رسم الطعام والثعبان
 function draw() {
   ctx.clearRect(0, 0, 360, 360);
 
+  // الطعام أصغر
   ctx.fillStyle = "#ff4757";
   ctx.beginPath();
   ctx.arc(
     food.x * size + 9,
     food.y * size + 9,
-    7,
+    3,
     0,
     Math.PI * 2
   );
   ctx.fill();
 
+  // جسم الثعبان بحلقات دائرية
   snake.forEach((p, i) => {
-    ctx.fillStyle = i === 0 ? "#35e69b" : "#159d70";
+    const cx = p.x * size + 9;
+    const cy = p.y * size + 9;
 
-    ctx.fillRect(
-      p.x * size + 1,
-      p.y * size + 1,
-      16,
-      16
-    );
+    ctx.beginPath();
+    ctx.fillStyle = i === 0 ? "#35e69b" : "#a9d9c5";
+    ctx.arc(cx, cy, i === 0 ? 8 : 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // تفاصيل الرأس والعينين
+    if (i === 0) {
+      ctx.fillStyle = "#07111f";
+
+      let eye1x = cx;
+      let eye1y = cy;
+      let eye2x = cx;
+      let eye2y = cy;
+
+      if (dx === 1) {
+        eye1x += 3; eye1y -= 3;
+        eye2x += 3; eye2y += 3;
+      } else if (dx === -1) {
+        eye1x -= 3; eye1y -= 3;
+        eye2x -= 3; eye2y += 3;
+      } else if (dy === -1) {
+        eye1x -= 3; eye1y -= 3;
+        eye2x += 3; eye2y -= 3;
+      } else {
+        eye1x -= 3; eye1y += 3;
+        eye2x += 3; eye2y += 3;
+      }
+
+      ctx.beginPath();
+      ctx.arc(eye1x, eye1y, 1.5, 0, Math.PI * 2);
+      ctx.arc(eye2x, eye2y, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   });
 }
 
+// تغيير الاتجاه
 function change(x, y) {
   if (!running || paused) return;
 
-  // منع عكس اتجاه الثعبان مباشرة
   if (x === -dx && y === -dy) return;
 
   nextDx = x;
   nextDy = y;
 }
 
+// حركة الثعبان
 function update() {
   if (!running || paused) return;
 
   dx = nextDx;
   dy = nextDy;
 
-  const head = {
+  let head = {
     x: snake[0].x + dx,
     y: snake[0].y + dy
   };
+
+  // الخروج من الجدار والدخول من الجهة المقابلة
+  if (head.x < 0) head.x = cells - 1;
+  if (head.x >= cells) head.x = 0;
+
+  if (head.y < 0) head.y = cells - 1;
+  if (head.y >= cells) head.y = 0;
 
   const eating =
     head.x === food.x && head.y === food.y;
 
   const body = eating ? snake : snake.slice(0, -1);
 
+  // الاصطدام بجسم الثعبان فقط ينهي اللعبة
   if (
-    head.x < 0 ||
-    head.y < 0 ||
-    head.x >= cells ||
-    head.y >= cells ||
     body.some(p => p.x === head.x && p.y === head.y)
   ) {
     gameOver();
@@ -316,7 +341,7 @@ function update() {
 
       try {
         localStorage.setItem("snakeBest", String(best));
-      } catch (e) {}
+      } catch(e) {}
     }
 
     createFood();
@@ -328,18 +353,15 @@ function update() {
 }
 
 function pauseGame() {
-  if (!running) {
-    messageElement.textContent = "ابدأ اللعبة أولاً";
-    return;
-  }
+  if (!running) return;
 
   paused = !paused;
 
   if (paused) {
-    messageElement.textContent = "اللعبة متوقفة";
+    message.textContent = "اللعبة متوقفة";
     pauseBtn.textContent = "متابعة";
   } else {
-    messageElement.textContent = "واصل اللعب!";
+    message.textContent = "واصل اللعب!";
     pauseBtn.textContent = "إيقاف";
   }
 }
@@ -350,30 +372,30 @@ function gameOver() {
 
   clearInterval(timer);
 
-  messageElement.textContent =
-    "انتهت اللعبة! نقاطك: " + score;
-
+  message.textContent = "انتهت اللعبة! نقاطك: " + score;
   pauseBtn.textContent = "إيقاف";
 }
 
-// أزرار البداية والإيقاف
-startBtn.addEventListener("click", startGame);
+// أزرار التحكم
+document.getElementById("startBtn")
+  .addEventListener("click", startGame);
+
 pauseBtn.addEventListener("click", pauseGame);
 
-// أزرار الاتجاهات
-document.querySelectorAll(".controls button").forEach(button => {
-  button.addEventListener("pointerdown", function(event) {
-    event.preventDefault();
+document.querySelectorAll(".controls button")
+  .forEach(button => {
+    button.addEventListener("pointerdown", function(e) {
+      e.preventDefault();
 
-    const x = Number(this.dataset.x);
-    const y = Number(this.dataset.y);
-
-    change(x, y);
+      change(
+        Number(this.dataset.x),
+        Number(this.dataset.y)
+      );
+    });
   });
-});
 
-// لوحة المفاتيح
-document.addEventListener("keydown", function(event) {
+// التحكم بلوحة المفاتيح
+document.addEventListener("keydown", function(e) {
   const keys = {
     ArrowUp: [0, -1],
     ArrowDown: [0, 1],
@@ -381,36 +403,31 @@ document.addEventListener("keydown", function(event) {
     ArrowRight: [1, 0]
   };
 
-  if (keys[event.key]) {
-    event.preventDefault();
-    change(keys[event.key][0], keys[event.key][1]);
+  if (keys[e.key]) {
+    e.preventDefault();
+    change(keys[e.key][0], keys[e.key][1]);
   }
 });
 
-// السحب على لوحة اللعبة
-let touchStartX = 0;
-let touchStartY = 0;
+// السحب على الشاشة
+let touchX = 0;
+let touchY = 0;
 
-canvas.addEventListener("touchstart", function(event) {
-  const touch = event.changedTouches[0];
-  touchStartX = touch.clientX;
-  touchStartY = touch.clientY;
+canvas.addEventListener("touchstart", function(e) {
+  touchX = e.changedTouches[0].clientX;
+  touchY = e.changedTouches[0].clientY;
 }, {passive: true});
 
-canvas.addEventListener("touchend", function(event) {
-  const touch = event.changedTouches[0];
+canvas.addEventListener("touchend", function(e) {
+  const x = e.changedTouches[0].clientX - touchX;
+  const y = e.changedTouches[0].clientY - touchY;
 
-  const diffX = touch.clientX - touchStartX;
-  const diffY = touch.clientY - touchStartY;
+  if (Math.max(Math.abs(x), Math.abs(y)) < 20) return;
 
-  if (Math.max(Math.abs(diffX), Math.abs(diffY)) < 20) {
-    return;
-  }
-
-  if (Math.abs(diffX) > Math.abs(diffY)) {
-    change(diffX > 0 ? 1 : -1, 0);
+  if (Math.abs(x) > Math.abs(y)) {
+    change(x > 0 ? 1 : -1, 0);
   } else {
-    change(0, diffY > 0 ? 1 : -1);
+    change(0, y > 0 ? 1 : -1);
   }
 }, {passive: true});
 
