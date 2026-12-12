@@ -3,7 +3,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>لعبة الثعبان</title>
 
 <style>
@@ -16,7 +16,7 @@ body {
   margin: 0;
   background: #101827;
   color: white;
-  font-family: Arial, sans-serif;
+  font-family: Arial;
   text-align: center;
 }
 
@@ -63,14 +63,12 @@ button {
 
 button:active {
   background: #8affc9;
-  transform: scale(.94);
 }
 
 .controls {
   direction: ltr;
   display: grid;
   grid-template-columns: repeat(3, 65px);
-  grid-template-rows: repeat(2, 58px);
   justify-content: center;
   gap: 7px;
   margin-top: 12px;
@@ -79,9 +77,9 @@ button:active {
 .controls button {
   width: 65px;
   height: 58px;
-  margin: 0;
   padding: 0;
-  font-size: 23px;
+  font-size: 22px;
+  margin: 0;
 }
 
 .up {
@@ -118,8 +116,8 @@ button:active {
 <h1>🐍 لعبة الثعبان</h1>
 
 <div class="info">
-  <span>النقاط: <b id="score">0</b></span>
-  <span>الأفضل: <b id="best">0</b></span>
+<span>النقاط: <b id="score">0</b></span>
+<span>الأفضل: <b id="best">0</b></span>
 </div>
 
 <canvas id="game" width="360" height="360"></canvas>
@@ -130,10 +128,10 @@ button:active {
 <button id="pauseBtn">إيقاف</button>
 
 <div class="controls">
-  <button class="up" data-x="0" data-y="-1">⬆️</button>
-  <button class="left" data-x="-1" data-y="0">⬅️</button>
-  <button class="down" data-x="0" data-y="1">⬇️</button>
-  <button class="right" data-x="1" data-y="0">➡️</button>
+<button class="up" data-x="0" data-y="-1">⬆️</button>
+<button class="left" data-x="-1" data-y="0">⬅️</button>
+<button class="down" data-x="0" data-y="1">⬇️</button>
+<button class="right" data-x="1" data-y="0">➡️</button>
 </div>
 
 </div>
@@ -144,11 +142,11 @@ button:active {
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
-const cells = 36;
-const size = 10;
+const cells = 60;
+const size = 6;
 
 let snake = [];
-let food = {x: 25, y: 18};
+let food = {x: 40, y: 30};
 
 let dx = 1;
 let dy = 0;
@@ -172,18 +170,17 @@ const pauseBtn = document.getElementById("pauseBtn");
 
 bestElement.textContent = best;
 
-// بدء اللعبة
+// بداية قصيرة جدًا
 function startGame() {
   clearInterval(timer);
 
-  snake = [];
-
-  for (let i = 0; i < 20; i++) {
-    snake.push({
-      x: 8 - i,
-      y: 18
-    });
-  }
+  snake = [
+    {x: 12, y: 30},
+    {x: 11, y: 30},
+    {x: 10, y: 30},
+    {x: 9, y: 30},
+    {x: 8, y: 30}
+  ];
 
   dx = 1;
   dy = 0;
@@ -204,13 +201,8 @@ function startGame() {
   timer = setInterval(update, 100);
 }
 
-// إنشاء الطعام
+// الطعام
 function createFood() {
-  if (snake.length >= cells * cells) {
-    gameOver();
-    return;
-  }
-
   do {
     food = {
       x: Math.floor(Math.random() * cells),
@@ -221,94 +213,112 @@ function createFood() {
   );
 }
 
-// رسم الحنش والطعام
+// رسم الحنش
 function draw() {
   ctx.fillStyle = "#eeeeee";
   ctx.fillRect(0, 0, 360, 360);
 
-  // الطعام الأحمر الصغير
-  ctx.beginPath();
+  // الكرة الحمراء الصغيرة
   ctx.fillStyle = "#e53935";
+  ctx.beginPath();
   ctx.arc(
-    food.x * size + 5,
-    food.y * size + 5,
-    3,
+    food.x * size + 3,
+    food.y * size + 3,
+    2.5,
     0,
     Math.PI * 2
   );
   ctx.fill();
 
-  // رسم جسم الحنش
+  // جسم الحنش الرفيع
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  for (let i = snake.length - 1; i > 0; i--) {
-    const a = snake[i];
-    const b = snake[i - 1];
+  // الخط الأساسي
+  ctx.beginPath();
 
-    let differenceX = b.x - a.x;
-    let differenceY = b.y - a.y;
+  for (let i = snake.length - 1; i >= 0; i--) {
+    const p = snake[i];
 
-    // لا نرسم خطًا طويلًا عند عبور حافة الشاشة
-    if (Math.abs(differenceX) > 1 ||
-        Math.abs(differenceY) > 1) {
-      continue;
-    }
+    const x = p.x * size + 3;
+    const y = p.y * size + 3;
 
-    const ax = a.x * size + 5;
-    const ay = a.y * size + 5;
-    const bx = b.x * size + 5;
-    const by = b.y * size + 5;
-
-    // جسم رفيع متصل
-    ctx.strokeStyle = "#b9b9b9";
-    ctx.lineWidth = 5;
-
-    ctx.beginPath();
-    ctx.moveTo(ax, ay);
-    ctx.lineTo(bx, by);
-    ctx.stroke();
-
-    // خطوط صغيرة متتابعة على الجسم
-    const mx = (ax + bx) / 2;
-    const my = (ay + by) / 2;
-
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 1.2;
-
-    ctx.beginPath();
-
-    if (differenceX !== 0) {
-      ctx.moveTo(mx, my - 3);
-      ctx.lineTo(mx, my + 3);
+    if (i === snake.length - 1) {
+      ctx.moveTo(x, y);
     } else {
-      ctx.moveTo(mx - 3, my);
-      ctx.lineTo(mx + 3, my);
-    }
+      const previous = snake[i + 1];
 
-    ctx.stroke();
+      if (
+        Math.abs(p.x - previous.x) > 1 ||
+        Math.abs(p.y - previous.y) > 1
+      ) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
   }
 
-  // رأس الحنش الأسود
+  ctx.strokeStyle = "#bcbcbc";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // الخطوط الصغيرة على جسم الحنش
+  for (let i = 1; i < snake.length - 1; i++) {
+    const p = snake[i];
+    const before = snake[i - 1];
+    const after = snake[i + 1];
+
+    if (
+      Math.abs(p.x - before.x) > 1 ||
+      Math.abs(p.y - before.y) > 1 ||
+      Math.abs(p.x - after.x) > 1 ||
+      Math.abs(p.y - after.y) > 1
+    ) continue;
+
+    const x = p.x * size + 3;
+    const y = p.y * size + 3;
+
+    let angle = Math.atan2(
+      after.y - before.y,
+      after.x - before.x
+    );
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle + Math.PI / 2);
+
+    ctx.strokeStyle = "#c4c4c4";
+    ctx.lineWidth = 1;
+
+    ctx.beginPath();
+    ctx.moveTo(0, -4);
+    ctx.lineTo(0, 4);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // الرأس الأسود
   const head = snake[0];
 
   ctx.save();
+
   ctx.translate(
-    head.x * size + 5,
-    head.y * size + 5
+    head.x * size + 3,
+    head.y * size + 3
   );
 
   ctx.rotate(Math.atan2(dy, dx));
 
-  ctx.fillStyle = "#171717";
+  ctx.fillStyle = "#111111";
   ctx.beginPath();
-  ctx.ellipse(0, 0, 5, 3.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 5, 3, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // العين
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "white";
   ctx.beginPath();
-  ctx.arc(2, -1.3, 1, 0, Math.PI * 2);
+  ctx.arc(2, -1, 0.8, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
@@ -324,7 +334,7 @@ function change(x, y) {
   nextDy = y;
 }
 
-// حركة الحنش
+// الحركة والنمو
 function update() {
   if (!running || paused) return;
 
@@ -341,7 +351,6 @@ function update() {
 
   const body = eating ? snake : snake.slice(0, -1);
 
-  // الاصطدام بالنفس ينهي اللعبة
   if (body.some(p => p.x === head.x && p.y === head.y)) {
     gameOver();
     return;
@@ -349,6 +358,8 @@ function update() {
 
   snake.unshift(head);
 
+  // إذا أكل الكرة لا نحذف الجزء الأخير
+  // وبذلك يزداد طول الحنش بجزء واحد فقط
   if (eating) {
     score += 10;
     scoreElement.textContent = score;
@@ -370,22 +381,21 @@ function update() {
   draw();
 }
 
-// إيقاف ومتابعة
+// الإيقاف والمتابعة
 function pauseGame() {
   if (!running) return;
 
   paused = !paused;
 
-  if (paused) {
-    message.textContent = "اللعبة متوقفة";
-    pauseBtn.textContent = "متابعة";
-  } else {
-    message.textContent = "واصل اللعب!";
-    pauseBtn.textContent = "إيقاف";
-  }
+  message.textContent = paused
+    ? "اللعبة متوقفة"
+    : "واصل اللعب!";
+
+  pauseBtn.textContent = paused
+    ? "متابعة"
+    : "إيقاف";
 }
 
-// نهاية اللعبة
 function gameOver() {
   running = false;
   paused = false;
@@ -396,7 +406,7 @@ function gameOver() {
   pauseBtn.textContent = "إيقاف";
 }
 
-// أزرار التحكم
+// أزرار اللعب
 document.getElementById("startBtn")
   .addEventListener("click", startGame);
 
@@ -428,28 +438,6 @@ document.addEventListener("keydown", function(e) {
     change(keys[e.key][0], keys[e.key][1]);
   }
 });
-
-// السحب على لوحة اللعب
-let touchX = 0;
-let touchY = 0;
-
-canvas.addEventListener("touchstart", function(e) {
-  touchX = e.changedTouches[0].clientX;
-  touchY = e.changedTouches[0].clientY;
-}, {passive: true});
-
-canvas.addEventListener("touchend", function(e) {
-  const x = e.changedTouches[0].clientX - touchX;
-  const y = e.changedTouches[0].clientY - touchY;
-
-  if (Math.max(Math.abs(x), Math.abs(y)) < 20) return;
-
-  if (Math.abs(x) > Math.abs(y)) {
-    change(x > 0 ? 1 : -1, 0);
-  } else {
-    change(0, y > 0 ? 1 : -1);
-  }
-}, {passive: true});
 
 draw();
 </script>
